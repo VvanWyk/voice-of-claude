@@ -1,9 +1,18 @@
 # The Voice of Claude
 
+[![CI](https://github.com/VvanWyk/voice-of-claude/actions/workflows/ci.yml/badge.svg)](https://github.com/VvanWyk/voice-of-claude/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+![Windows only](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)
+
 Give Claude Code a **local voice**. When Claude finishes a response, a local
 text-to-speech engine speaks a cleaned-up version aloud. A floating
 **karaoke-style overlay** highlights the sentence being spoken in real time.
 **Nothing leaves your PC — no cloud.**
+
+> **Windows 10/11 only.** This project uses Win32 APIs (global hotkeys, audio
+> ducking via Core Audio, a named-mutex singleton guard) that don't exist on
+> macOS/Linux.
 
 Voice *input* is already handled by Claude Code's built-in dictation (hold
 spacebar). This project adds the missing half: voice *output*.
@@ -96,8 +105,10 @@ claude finishes a reply ──────────────┐
                                                                                   ├─ stream to speaker
                                                                                   └─► overlay.py (highlight)
 
-claude asks for permission / input ───► Notification hook ──► bell.py (chime)
-claude asks a structured question  ───► PreToolUse hook   ──► bell.py (chime)
+claude asks for permission / input ───► Notification hook ──┬─► bell.py (chime)
+                                                              └─► speak.py (speak the prompt)
+claude asks a structured question  ───► PreToolUse hook   ──┬─► bell.py (chime)
+                                                              └─► speak.py (speak the question)
 
 SessionStart / Stop hook ─► launch_server.py ─► starts daemon + overlay if not running
 ```
@@ -122,21 +133,36 @@ snippet into `%USERPROFILE%\.claude\settings.json`, then start a fresh
 
 ### Recommended settings.json hooks
 
+`setup.ps1` prints this snippet with `<repo>` already filled in — the version
+below is for reference. Each hook event takes an array of `{"matcher",
+"hooks": [...]}` groups (the flat form without `"hooks": [...]` is not
+accepted by Claude Code):
+
 ```json
 {
   "hooks": {
     "SessionStart": [
-      { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\pythonw.exe\" \"<repo>\\src\\launch_server.py\"", "timeout": 15 }
+      { "matcher": "", "hooks": [
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\pythonw.exe\" \"<repo>\\src\\launch_server.py\"", "timeout": 15 }
+      ] }
     ],
     "Stop": [
-      { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\pythonw.exe\" \"<repo>\\src\\launch_server.py\"", "timeout": 15 },
-      { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\speak.py\"", "timeout": 15 }
+      { "matcher": "", "hooks": [
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\pythonw.exe\" \"<repo>\\src\\launch_server.py\"", "timeout": 15 },
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\speak.py\"", "timeout": 15 }
+      ] }
     ],
     "Notification": [
-      { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\bell.py\"", "timeout": 5 }
+      { "matcher": "", "hooks": [
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\bell.py\"", "timeout": 5 },
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\speak.py\"", "timeout": 15 }
+      ] }
     ],
     "PreToolUse": [
-      { "matcher": "AskUserQuestion", "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\bell.py\"", "timeout": 5 }
+      { "matcher": "AskUserQuestion", "hooks": [
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\bell.py\"", "timeout": 5 },
+        { "type": "command", "command": "\"<repo>\\.venv\\Scripts\\python.exe\" \"<repo>\\src\\speak.py\"", "timeout": 15 }
+      ] }
     ]
   },
   "env": {
@@ -150,7 +176,9 @@ snippet into `%USERPROFILE%\.claude\settings.json`, then start a fresh
 
 Replace `<repo>` with the absolute path to your clone. The `Stop` hook runs
 `launch_server.py` first so a crashed daemon/overlay is automatically restarted
-before the reply is spoken.
+before the reply is spoken. `Notification` and `PreToolUse:AskUserQuestion`
+both chime (`bell.py`) *and* speak the prompt/question (`speak.py`) — the
+chime lands first so you notice immediately, without waiting for synthesis.
 
 ## Test before wiring up hooks
 
@@ -307,9 +335,15 @@ never hijack normal typing.
 - **Unexpected chimes**: every chime decision is logged to `.state/bell.log`
   with the notification type and message — check there to see what fired.
 
-## License notes
+## Contributing
 
-- **Piper** is **GPL-3.0**. Fine for personal/local use; mind the GPL terms if
-  you redistribute.
-- **Kokoro** weights are **Apache-2.0** and `kokoro-onnx` is **MIT** —
-  fully permissive.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for dev
+setup, test/lint commands, and PR conventions. Please report security issues
+per [SECURITY.md](SECURITY.md) rather than in a public issue.
+
+## License
+
+This project is [MIT licensed](LICENSE). It depends on **Piper**, which is
+**GPL-3.0** and is the default engine — see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for what that does and
+doesn't mean for you, especially if you plan to redistribute a build.

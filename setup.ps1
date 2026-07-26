@@ -39,6 +39,12 @@ $files = @{
     "kokoro-v1.0.int8.onnx" = "$base/kokoro-v1.0.int8.onnx"
     "voices-v1.0.bin"       = "$base/voices-v1.0.bin"
 }
+# Pinned to the model-files-v1.0 release assets above; verified after download
+# so a corrupted or substituted file is caught rather than silently used.
+$sha256 = @{
+    "kokoro-v1.0.int8.onnx" = "6E742170D309016E5891A994E1CE1559C702A2CCD0075E67EF7157974F6406CB"
+    "voices-v1.0.bin"       = "BCA610B8308E8D99F32E6FE4197E7EC01679264EFED0CAC9140FE9C29F1FBF7D"
+}
 foreach ($name in $files.Keys) {
     $dest = Join-Path $models $name
     if (Test-Path $dest) {
@@ -47,6 +53,11 @@ foreach ($name in $files.Keys) {
     }
     Write-Host "  downloading $name ..." -ForegroundColor Yellow
     Invoke-WebRequest -Uri $files[$name] -OutFile $dest
+    $actual = (Get-FileHash -Path $dest -Algorithm SHA256).Hash
+    if ($actual -ne $sha256[$name]) {
+        Remove-Item $dest -Force
+        throw "Checksum mismatch for $name`: expected $($sha256[$name]), got $actual. Download aborted - the file was deleted."
+    }
 }
 
 # 4. branded launcher exe (tray icon attribution) ------------------------------
@@ -54,43 +65,14 @@ Write-Host "Building branded launcher (voice-of-claude.exe) ..." -ForegroundColo
 & $py (Join-Path $root "src\brand_exe.py")
 
 # 5. print hook config --------------------------------------------------------
-$pyExe  = (Join-Path $venv "Scripts\python.exe")
-$pywExe = (Join-Path $venv "Scripts\pythonw.exe")
-$speak  = (Join-Path $root "src\speak.py")
-$launch = (Join-Path $root "src\launch_server.py")
-
+# hooks-settings.json is the single source of truth for the hook wiring (which
+# scripts run on which events) - read it here instead of duplicating it, so
+# the two can't drift out of sync again.
 function Esc([string]$s) { $s -replace '\\', '\\' }
 
-$snippet = @"
-{
-  "hooks": {
-    "SessionStart": [
-      { "matcher": "",
-        "hooks": [ { "type": "command",
-          "command": "\"$(Esc $pywExe)\" \"$(Esc $launch)\"",
-          "timeout": 15 } ] }
-    ],
-    "Stop": [
-      { "matcher": "",
-        "hooks": [ { "type": "command",
-          "command": "\"$(Esc $pyExe)\" \"$(Esc $speak)\"",
-          "timeout": 15 } ] }
-    ],
-    "Notification": [
-      { "matcher": "",
-        "hooks": [ { "type": "command",
-          "command": "\"$(Esc $pyExe)\" \"$(Esc $speak)\"",
-          "timeout": 15 } ] }
-    ],
-    "PreToolUse": [
-      { "matcher": "AskUserQuestion",
-        "hooks": [ { "type": "command",
-          "command": "\"$(Esc $pyExe)\" \"$(Esc $speak)\"",
-          "timeout": 15 } ] }
-    ]
-  }
-}
-"@
+$hooksTemplate = Get-Content (Join-Path $root "hooks-settings.json") -Raw
+$hooksOnly = ($hooksTemplate | ConvertFrom-Json).hooks
+$snippet = (@{ hooks = $hooksOnly } | ConvertTo-Json -Depth 10).Replace("<PROJECT_DIR>", (Esc $root))
 
 Write-Host ""
 Write-Host "== Setup complete ==" -ForegroundColor Green

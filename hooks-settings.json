@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge the 'hooks' block into your Claude Code settings.json (e.g. %USERPROFILE%\\.claude\\settings.json). Replace <PROJECT_DIR> with this repo's absolute path (use doubled backslashes), or just paste the snippet setup.ps1 prints with the paths already filled in. SessionStart starts the warm TTS daemon; Stop/Notification/PreToolUse speak replies, prompts, and questions.",
+  "_comment": "Merge the 'hooks' block into your Claude Code settings.json (e.g. %USERPROFILE%\\.claude\\settings.json). Replace <PROJECT_DIR> with this repo's absolute path (use doubled backslashes), or just paste the snippet setup.ps1 prints with the paths already filled in. SessionStart starts the warm TTS daemon; Stop speaks replies (self-healing the daemon/overlay first); Notification and PreToolUse:AskUserQuestion both chime (bell.py) and speak the prompt/question (speak.py).",
   "hooks": {
     "SessionStart": [
       {
@@ -19,6 +19,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\pythonw.exe\" \"<PROJECT_DIR>\\src\\launch_server.py\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
             "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\python.exe\" \"<PROJECT_DIR>\\src\\speak.py\"",
             "timeout": 15
           }
@@ -31,6 +36,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\python.exe\" \"<PROJECT_DIR>\\src\\bell.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
             "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\python.exe\" \"<PROJECT_DIR>\\src\\speak.py\"",
             "timeout": 15
           }
@@ -41,6 +51,11 @@
       {
         "matcher": "AskUserQuestion",
         "hooks": [
+          {
+            "type": "command",
+            "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\python.exe\" \"<PROJECT_DIR>\\src\\bell.py\"",
+            "timeout": 5
+          },
           {
             "type": "command",
             "command": "\"<PROJECT_DIR>\\.venv\\Scripts\\python.exe\" \"<PROJECT_DIR>\\src\\speak.py\"",

@@ -103,8 +103,8 @@ def _load_audio() -> None:
     """Import sounddevice + numpy once (after the singleton guard)."""
     global sd, np
     if sd is None:
-        import sounddevice
         import numpy
+        import sounddevice
         sd = sounddevice
         np = numpy
 
@@ -202,7 +202,7 @@ class Transport:
 
 class TTSDaemon:
     def __init__(self) -> None:
-        self.speak_q: "queue.Queue[str]" = queue.Queue()
+        self.speak_q: queue.Queue[str] = queue.Queue()
         self.interrupt = threading.Event()
         self.shutdown = threading.Event()
         self.muted = config.MUTE
@@ -216,13 +216,14 @@ class TTSDaemon:
     def load_model(self) -> None:
         import engines
 
-        log.info("Loading TTS engine (requested: %s) ...", config.ENGINE)
+        log.info("voice-of-claude %s: loading TTS engine (requested: %s) ...",
+                  config.__version__, config.ENGINE)
         t0 = time.time()
         try:
             self.engine = engines.load_engine()
         except Exception as e:
             log.error("Could not load any TTS engine: %s. Run setup.ps1.", e)
-            raise SystemExit(2)
+            raise SystemExit(2) from e
         log.info(
             "Engine '%s' ready in %.1fs (device: %s)",
             self.engine.name, time.time() - t0, getattr(self.engine, "device", "cpu"),
@@ -369,7 +370,9 @@ class TTSDaemon:
         tr = Transport()
         self.transport = tr
 
-        b64 = lambda s: base64.b64encode(s.encode("utf-8")).decode("ascii")
+        def b64(s: str) -> str:
+            return base64.b64encode(s.encode("utf-8")).decode("ascii")
+
         self._overlay_send(f"SHOW:{b64(text)}")
         self._overlay_send("STATE:playing")
 
@@ -776,9 +779,9 @@ class TTSDaemon:
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             srv.bind((config.HOST, config.PORT))
-        except OSError:
+        except OSError as e:
             log.error("Port %s busy - another daemon is already running. Exiting.", config.PORT)
-            raise SystemExit(0)
+            raise SystemExit(0) from e
         srv.listen(8)
         srv.settimeout(0.5)
         return srv
@@ -789,7 +792,7 @@ class TTSDaemon:
         while not self.shutdown.is_set():
             try:
                 conn, _ = srv.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 break
@@ -806,7 +809,7 @@ class TTSDaemon:
                 while not self.shutdown.is_set():
                     try:
                         chunk = conn.recv(4096)
-                    except socket.timeout:
+                    except TimeoutError:
                         break
                     if not chunk:
                         break
