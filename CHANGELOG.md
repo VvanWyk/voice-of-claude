@@ -7,7 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- `config.validate()` checks `TTS_ENGINE`/`TTS_DEVICE` against their known
+  values and logs a clear warning (e.g. `Unknown TTS_ENGINE 'bogus' (expected
+  'piper' or 'kokoro') - using 'piper'`) instead of silently falling through
+  to a default with no explanation. Runs on daemon startup and on
+  `__RELOAD__`. (#10)
 
 ## [0.1.0] - 2026-07-26
 

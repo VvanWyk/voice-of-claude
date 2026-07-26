@@ -51,6 +51,8 @@ PORT = _env_int("TTS_PORT", 7766)
 # "piper"  -> fast, low latency (DEFAULT; ~0.5x real-time on an i7-1265U)
 # "kokoro" -> more natural, but ~3.7x real-time on the same CPU
 ENGINE = _env("TTS_ENGINE", "piper").lower()
+_VALID_ENGINES = ("piper", "kokoro")
+_ENGINE_DEFAULT = "piper"
 
 # Compute device:
 #   auto (default) -> use a GPU ONNX provider if one is installed, else CPU
@@ -61,6 +63,8 @@ ENGINE = _env("TTS_ENGINE", "piper").lower()
 # GPU only engages if the installed onnxruntime exposes the provider; the
 # default CPU-only onnxruntime always falls back to CPU.
 DEVICE = _env("TTS_DEVICE", "auto").lower()
+_VALID_DEVICES = ("auto", "cpu", "cuda", "dml", "directml", "gpu")
+_DEVICE_DEFAULT = "auto"
 
 # --- Voice / synthesis -----------------------------------------------------
 SPEED = _env_float("TTS_SPEED", 1.0)
@@ -184,3 +188,28 @@ CTRL_HISTORY = "__HISTORY__"  # -> one JSON line: [{"ts", "preview"}, ...]
 CTRL_SAY = "__SAY__"          # __SAY__ <n> - re-speak history item n (0 = latest)
 CTRL_EXPORT = "__EXPORT__"    # __EXPORT__ <n> - export item n to WAV -> path line
 EXPORT_DIR = _env("TTS_EXPORT_DIR", str(PROJECT_ROOT / "exports"))
+
+
+def validate() -> list[str]:
+    """Check enum-like settings, correcting and describing any invalid value.
+
+    An unrecognized TTS_ENGINE/TTS_DEVICE currently falls through silently to
+    a default elsewhere (engines.py) - this makes that fallback explicit and
+    returns a human-readable warning for each invalid setting so the caller
+    can log it. Never raises: a typo in an env var must not break the hook.
+    """
+    global ENGINE, DEVICE
+    messages = []
+    if ENGINE not in _VALID_ENGINES:
+        options = " or ".join(repr(e) for e in _VALID_ENGINES)
+        messages.append(
+            f"Unknown TTS_ENGINE {ENGINE!r} (expected {options}) - using {_ENGINE_DEFAULT!r}"
+        )
+        ENGINE = _ENGINE_DEFAULT
+    if DEVICE not in _VALID_DEVICES:
+        options = ", ".join(repr(d) for d in _VALID_DEVICES)
+        messages.append(
+            f"Unknown TTS_DEVICE {DEVICE!r} (expected {options}) - using {_DEVICE_DEFAULT!r}"
+        )
+        DEVICE = _DEVICE_DEFAULT
+    return messages

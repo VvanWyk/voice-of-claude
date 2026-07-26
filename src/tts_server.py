@@ -247,6 +247,8 @@ class TTSDaemon:
         self.stop_now()  # silence current playback before swapping the engine
         try:
             importlib.reload(config)
+            for msg in config.validate():
+                log.warning(msg)
             self.muted = config.MUTE
             self.engine = engines.load_engine()
         except Exception as e:
@@ -947,6 +949,8 @@ def main() -> None:
     if not _acquire_singleton():
         log.info("Another TTS daemon already owns port %s; exiting.", config.PORT)
         return
+    for msg in config.validate():
+        log.warning(msg)
     _write_pid()
     try:
         TTSDaemon().run()
