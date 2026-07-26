@@ -18,6 +18,7 @@ MODEL_PATH = MODELS_DIR / "kokoro-v1.0.int8.onnx"   # Kokoro int8 weights
 VOICES_PATH = MODELS_DIR / "voices-v1.0.bin"        # Kokoro voice styles
 PIPER_DIR = MODELS_DIR / "piper"
 STATE_DIR = PROJECT_ROOT / ".state"  # last-spoken tracking, daemon log
+TOKEN_PATH = STATE_DIR / "token"  # per-run auth token, written by tts_server.py
 
 
 def _env(name: str, default: str) -> str:
@@ -188,6 +189,33 @@ CTRL_HISTORY = "__HISTORY__"  # -> one JSON line: [{"ts", "preview"}, ...]
 CTRL_SAY = "__SAY__"          # __SAY__ <n> - re-speak history item n (0 = latest)
 CTRL_EXPORT = "__EXPORT__"    # __EXPORT__ <n> - export item n to WAV -> path line
 EXPORT_DIR = _env("TTS_EXPORT_DIR", str(PROJECT_ROOT / "exports"))
+
+# --- Socket auth -------------------------------------------------------------
+# tts_server.py writes a fresh random token to TOKEN_PATH on startup; every
+# command except __PING__ must be prefixed "AUTH <token> " or it's dropped.
+# Raises the bar against an unrelated local process (e.g. a browser tab
+# reaching localhost) - it can't read this file. Doesn't defend against a
+# malicious process already running as your own Windows user; see SECURITY.md.
+AUTH_PREFIX = "AUTH "
+
+
+def read_token() -> str:
+    """Read the daemon's current auth token, or "" if unavailable."""
+    try:
+        return TOKEN_PATH.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def authed(line: str) -> str:
+    """Prefix *line* with the daemon's current auth token, if one exists.
+
+    Used by every client (speak.py, tray.py, overlay.py) before sending a
+    command. If no token file exists yet (daemon never started), the line is
+    sent as-is - the daemon will simply reject it rather than crash.
+    """
+    token = read_token()
+    return f"{AUTH_PREFIX}{token} {line}" if token else line
 
 
 def validate() -> list[str]:

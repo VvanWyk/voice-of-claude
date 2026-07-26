@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- The daemon's socket protocol now requires a per-run auth token (written to
+  `.state/token`, regenerated on every start and ACL-restricted to the
+  current user on Windows). Every command except `__PING__` must be prefixed
+  `AUTH <token> ` or it's dropped and logged as rejected. Closes the
+  unauthenticated-localhost-protocol item in `SECURITY.md`. (#8)
+
 ### Added
 - `config.validate()` checks `TTS_ENGINE`/`TTS_DEVICE` against their known
   values and logs a clear warning (e.g. `Unknown TTS_ENGINE 'bogus' (expected

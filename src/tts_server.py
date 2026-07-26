@@ -4,7 +4,10 @@ Loads the Kokoro ONNX model ONCE and listens on a localhost socket for text to
 speak. Keeping the model warm is what makes speech start ~instantly instead of
 paying a 1-2s model load on every reply.
 
-Protocol: newline-delimited UTF-8 over TCP on 127.0.0.1:<TTS_PORT>.
+Protocol: newline-delimited UTF-8 over TCP on 127.0.0.1:<TTS_PORT>. Every line
+except __PING__ must be prefixed "AUTH <token> " with the contents of
+.state/token (a fresh token is written on each daemon start) - see
+config.authed() and SECURITY.md. Lines below omit the prefix for brevity.
   - any normal line  -> speak it (default voice)
   - __AS__ <voice> <text> -> speak with a one-off Kokoro voice override
   - __NOTIFY__ <text> / __QUESTION__ <text> -> speak in the per-event voice
@@ -36,7 +39,9 @@ import logging
 import math
 import os
 import queue
+import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -68,6 +73,50 @@ def _setup_logging() -> None:
         sh = logging.StreamHandler(sys.stdout)
         sh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         log.addHandler(sh)
+
+
+_TOKEN = ""  # set once by _generate_token() before the port is bound
+
+
+def _generate_token() -> None:
+    """Write a fresh random auth token to config.TOKEN_PATH for this run.
+
+    Every client (speak.py, tray.py, overlay.py) reads this file and prefixes
+    its command with it before connecting - see config.authed() and
+    SECURITY.md. Best-effort restricts the file to the current user via
+    icacls; a failure there doesn't block startup, since the token's real job
+    is defeating a caller that can reach the port but can't read local files
+    (e.g. a browser tab), not a process already running as this Windows user.
+    """
+    global _TOKEN
+    config.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _TOKEN = secrets.token_hex(16)
+    config.TOKEN_PATH.write_text(_TOKEN, encoding="utf-8")
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["icacls", str(config.TOKEN_PATH), "/inheritance:r",
+                 "/grant:r", f"{os.environ.get('USERNAME', '')}:F"],
+                capture_output=True, check=False, timeout=5,
+            )
+        except OSError:
+            pass  # best-effort only
+
+
+def _strip_auth(line: str, token: str) -> str | None:
+    """Return *line* with its AUTH prefix removed if it matches *token*.
+
+    Returns None if the prefix is missing or the token doesn't match - the
+    caller should drop the line. A blank *token* (shouldn't happen once the
+    daemon is serving, but defensively) rejects everything rather than
+    accepting unauthenticated commands.
+    """
+    if not token:
+        return None
+    prefix = config.AUTH_PREFIX + token + " "
+    if not line.startswith(prefix):
+        return None
+    return line[len(prefix):].strip()
 
 
 # Kept alive for the whole process: releasing it (or the process dying) frees
@@ -824,13 +873,22 @@ class TTSDaemon:
 
     def _handle_line(self, line: str, conn: socket.socket) -> None:
         line = line.strip()
+        if not line:
+            return
+        if line == config.CTRL_PING:
+            # Harmless liveness probe (used by launch_server.py's self-heal
+            # check) - exempt from auth so it never needs the token.
+            try:
+                conn.sendall(b"PONG\n")
+            except OSError:
+                pass
+            return
+        line = _strip_auth(line, _TOKEN)
+        if line is None:
+            log.warning("Rejected command: missing or invalid auth token")
+            return
         if line:
-            if line == config.CTRL_PING:
-                try:
-                    conn.sendall(b"PONG\n")
-                except OSError:
-                    pass
-            elif line == config.CTRL_RELOAD or line.startswith(config.CTRL_RELOAD + " "):
+            if line == config.CTRL_RELOAD or line.startswith(config.CTRL_RELOAD + " "):
                 ok = self.reload(line[len(config.CTRL_RELOAD):].strip())
                 try:
                     conn.sendall(b"RELOADED\n" if ok else b"RELOAD_FAILED\n")
@@ -951,6 +1009,7 @@ def main() -> None:
         return
     for msg in config.validate():
         log.warning(msg)
+    _generate_token()
     _write_pid()
     try:
         TTSDaemon().run()
