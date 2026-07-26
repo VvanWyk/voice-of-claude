@@ -19,20 +19,22 @@ network-service mindset are known, accepted trade-offs for a local dev tool:
 - **The TTS daemon, overlay, and tray listen on `127.0.0.1` only**
   (`TTS_PORT` 7766, `TTS_OVERLAY_PORT` 7767, `TTS_TRAY_PORT` 7768). They are
   not reachable from other machines.
-- **The daemon's command protocol is a plain, unauthenticated,
-  newline-delimited socket protocol** (`__STOP__`, `__PAUSE__`, `__SAY__ <n>`,
-  `__EXPORT__ <n>`, `__RELOAD__ ...`). Any process running as your Windows
-  user — including, in principle, a malicious local script or a browser tab
-  with a way to reach `localhost` — can connect and issue these commands.
-  Impact is limited to making the daemon speak text, change its voice/engine,
-  or export the last few replies to a WAV file under `TTS_EXPORT_DIR`; it
-  cannot read arbitrary files or execute code. A shared per-session token
-  handshake would close this gap — see the open "good first issue" for it if
-  you'd like to contribute a fix.
-- **Model/voice downloads in `setup.ps1`** are fetched over HTTPS. Checksums
-  are being added (tracked separately) to protect against a compromised or
-  substituted release asset; until then, treat the download step like any
-  other unverified internet download.
+- **The daemon's command protocol requires a per-run auth token**
+  (`__STOP__`, `__PAUSE__`, `__SAY__ <n>`, `__EXPORT__ <n>`, `__RELOAD__ ...`
+  must be prefixed `AUTH <token> `, where `<token>` is the contents of
+  `.state/token`, regenerated fresh on every daemon start). This defeats a
+  caller that can reach `127.0.0.1:7766` but can't read local files — the
+  realistic case being a browser tab or an unrelated network-facing process.
+  It does **not** defend against a process already running as your own
+  Windows user, which could simply read the token file too — that's a
+  fundamentally different, much higher-severity threat model (such a process
+  could already read your SSH keys or browser cookies), so it's out of scope
+  for this mitigation. The one exception is `__PING__` (health check), which
+  stays unauthenticated since it has no side effects beyond a `PONG` reply.
+- **Model/voice downloads in `setup.ps1`** are fetched over HTTPS and
+  verified against a pinned SHA256 checksum before use; a mismatch deletes
+  the file and aborts setup rather than silently using a corrupted or
+  substituted asset.
 
 If you find something beyond these known items — e.g. a way to escape the
 localhost boundary, execute arbitrary code, or read files outside

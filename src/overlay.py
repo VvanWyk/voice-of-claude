@@ -358,7 +358,7 @@ class OverlayWindow:
     def _send_daemon(cmd: str) -> None:
         try:
             with socket.create_connection((config.HOST, config.PORT), timeout=0.5) as s:
-                s.sendall((cmd + "\n").encode("utf-8"))
+                s.sendall((config.authed(cmd) + "\n").encode("utf-8"))
         except OSError:
             pass
 

@@ -33,7 +33,7 @@ def _send(text: str, event_verb: str = "") -> None:
         # live-reloadable from the tray, unlike this hook process's env).
         line = f"{event_verb} {line}"
     with socket.create_connection((config.HOST, config.PORT), timeout=1.5) as s:
-        s.sendall((line + "\n").encode("utf-8"))
+        s.sendall((config.authed(line) + "\n").encode("utf-8"))
 
 
 def _marker_path(session_id: str):

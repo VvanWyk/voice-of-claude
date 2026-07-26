@@ -64,7 +64,7 @@ def _send_daemon(cmd: str) -> None:
     def _worker() -> None:
         try:
             with socket.create_connection((config.HOST, config.PORT), timeout=3) as s:
-                s.sendall((cmd + "\n").encode("utf-8"))
+                s.sendall((config.authed(cmd) + "\n").encode("utf-8"))
         except OSError:
             pass  # daemon down — the Stop hook will revive it
     threading.Thread(target=_worker, daemon=True).start()
@@ -74,7 +74,7 @@ def _query_daemon(cmd: str, timeout: float = 2.0) -> str:
     """Send a verb and return the daemon's one-line reply ("" on failure)."""
     try:
         with socket.create_connection((config.HOST, config.PORT), timeout=timeout) as s:
-            s.sendall((cmd + "\n").encode("utf-8"))
+            s.sendall((config.authed(cmd) + "\n").encode("utf-8"))
             s.settimeout(timeout)
             data = b""
             while not data.endswith(b"\n"):
