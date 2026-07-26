@@ -26,11 +26,9 @@ import base64
 import os
 import re
 import socket
-import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import font as tkfont
 
 import config
 
@@ -405,7 +403,7 @@ class OverlayWindow:
         while True:
             try:
                 conn, _ = srv.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
 
@@ -443,8 +441,8 @@ class OverlayWindow:
             dur_ms = nums[0] if len(nums) > 0 else 0
             lead_ms = nums[1] if len(nums) > 1 else 0
             voice_ms = nums[2] if len(nums) > 2 else max(0, dur_ms - lead_ms)
-            self.root.after(0, lambda c=chunk, l=lead_ms, v=voice_ms:
-                            self._highlight(c, l, v))
+            self.root.after(0, lambda c=chunk, lead=lead_ms, v=voice_ms:
+                            self._highlight(c, lead, v))
         elif line.startswith("STATE:"):
             state = line[6:]
             self.root.after(0, lambda s=state: self._set_state(s))

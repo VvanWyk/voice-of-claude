@@ -1,0 +1,7 @@
+# Dev-only tools for linting and testing. Deliberately separate from
+# requirements.txt: pytest/ruff don't need the ~200MB onnxruntime/piper/kokoro
+# stack or the Windows-only pycaw/pystray, so CI installs just this and stays
+# fast and platform-agnostic for the unit-tested modules.
+pytest>=8
+ruff>=0.12
+numpy>=1.24,<2.3  # engines.chunk_sentences() only - not the full TTS stack

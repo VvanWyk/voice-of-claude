@@ -24,7 +24,6 @@ plain string rather than a list of blocks.
 from __future__ import annotations
 
 import json
-from typing import Tuple
 
 
 def _extract_text(message: dict) -> str:
@@ -44,7 +43,7 @@ def _extract_text(message: dict) -> str:
     return ""
 
 
-def last_assistant_message(transcript_path: str) -> Tuple[str, str]:
+def last_assistant_message(transcript_path: str) -> tuple[str, str]:
     """Return (uuid, text) for the last assistant turn.
 
     Claude Code writes one JSONL entry per streaming chunk, so a single response
@@ -53,7 +52,7 @@ def last_assistant_message(transcript_path: str) -> Tuple[str, str]:
     in order to reconstruct the full reply.
     """
     try:
-        with open(transcript_path, "r", encoding="utf-8") as f:
+        with open(transcript_path, encoding="utf-8") as f:
             lines = f.readlines()
     except (OSError, UnicodeDecodeError):
         return "", ""

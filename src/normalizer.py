@@ -5,12 +5,12 @@ original unmodified text.
 
 Key conversions:
   15,200kg   -> fifteen thousand two hundred kilograms
-  3.14       -> 3 point 14
+  3.14       -> 3 point one four
   127°C      -> 127 degrees Celsius
-  $2.6       -> 2 point 6 dollars
+  $2.6       -> 2 point six dollars
   1st / 2nd  -> first / second
   e.g. / i.e.-> for example / that is
-  16.5%      -> 16 point 5 percent
+  16.5%      -> 16 point five percent
 """
 from __future__ import annotations
 

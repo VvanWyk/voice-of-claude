@@ -17,7 +17,6 @@ import json
 import os
 import socket
 import subprocess
-import sys
 import threading
 
 import config
@@ -140,7 +139,8 @@ class Tray:
         return lambda item: getattr(self, attr) == voice
 
     def _voice_menu(self, attr: str, env_key: str, inherit: bool):
-        from pystray import Menu, MenuItem as Item
+        from pystray import Menu
+        from pystray import MenuItem as Item
 
         items = []
         if inherit:
@@ -208,7 +208,8 @@ class Tray:
     # -- lifecycle ------------------------------------------------------------
     def run(self) -> None:
         import pystray
-        from pystray import Menu, MenuItem as Item
+        from pystray import Menu
+        from pystray import MenuItem as Item
 
         voice_items = [
             Item(label, self._voice_menu(attr, env_key, inherit))

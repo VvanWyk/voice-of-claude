@@ -29,17 +29,19 @@ def _play_wav(path: str) -> None:
 
 
 def _play_other(path: str) -> None:
-    import soundfile as sf
     import sounddevice as sd
+    import soundfile as sf
     data, sr = sf.read(path, dtype="float32")
     sd.play(data, sr)
     sd.wait()
 
 
 def _play_system_fallback() -> None:
+    import time
     import winsound
+
     winsound.MessageBeep(winsound.MB_ICONASTERISK)
-    import time; time.sleep(0.8)
+    time.sleep(0.8)
 
 
 def play() -> None:
