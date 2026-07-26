@@ -3,5 +3,5 @@
 # stack or the Windows-only pycaw/pystray, so CI installs just this and stays
 # fast and platform-agnostic for the unit-tested modules.
 pytest>=8
-ruff>=0.12
+ruff>=0.16.0
 numpy>=1.24,<2.3  # engines.chunk_sentences() only - not the full TTS stack
