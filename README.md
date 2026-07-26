@@ -186,9 +186,13 @@ chime lands first so you notice immediately, without waiting for synthesis.
    ```powershell
    .\.venv\Scripts\python.exe .\src\tts_server.py
    ```
-2. **Send it text** from another terminal:
+2. **Send it text** from another terminal. Every command except `__PING__`
+   must be prefixed `AUTH <token> `, where `<token>` is the contents of
+   `.state/token` (written fresh on each daemon start — see
+   [SECURITY.md](SECURITY.md)):
    ```powershell
-   .\.venv\Scripts\python.exe -c "import socket; socket.create_connection(('127.0.0.1',7766)).sendall(b'Hello from Claude.\n')"
+   $token = Get-Content .state\token
+   .\.venv\Scripts\python.exe -c "import socket,sys; socket.create_connection(('127.0.0.1',7766)).sendall(f'AUTH {sys.argv[1]} Hello from Claude.\n'.encode())" $token
    ```
 3. **Start the overlay** (optional):
    ```powershell
@@ -243,8 +247,10 @@ Changes to engine, voice or device need a daemon restart:
 # Restart via the helper script
 ./restart-daemon.ps1 -Engine kokoro -Voice af_sarah
 
-# Or reload config in place (no process restart):
-.\.venv\Scripts\python.exe -c "import socket; socket.create_connection(('127.0.0.1',7766)).sendall(b'__RELOAD__ TTS_VOICE=af_sarah\n')"
+# Or reload config in place (no process restart) - needs the .state/token
+# handshake described above:
+$token = Get-Content .state\token
+.\.venv\Scripts\python.exe -c "import socket,sys; socket.create_connection(('127.0.0.1',7766)).sendall(f'AUTH {sys.argv[1]} __RELOAD__ TTS_VOICE=af_sarah\n'.encode())" $token
 ```
 
 ### GPU acceleration
@@ -293,6 +299,11 @@ focus. Pausing freezes mid-word and resumes exactly where it stopped; skipping
 past the last sentence simply ends playback. Seeking to a sentence that hasn't
 been synthesised yet waits for it, then jumps.
 
+Socket commands shown above are the bare verb; every one except `__PING__`
+needs the `AUTH <token> ` prefix described in [Test before wiring up
+hooks](#test-before-wiring-up-hooks) — the hotkeys, overlay buttons, and tray
+menu all handle this for you automatically.
+
 ### About the ESC interrupt key
 
 ESC also clears the Claude Code input line. To use a different key, set
@@ -334,6 +345,12 @@ never hijack normal typing.
   block."* Inline `code` is read as plain words by design.
 - **Unexpected chimes**: every chime decision is logged to `.state/bell.log`
   with the notification type and message — check there to see what fired.
+- **`.state/tts_server.log` shows "Rejected command: missing or invalid auth
+  token"**: something sent a command without reading `.state/token` first (or
+  read a stale one from before the daemon last restarted — the token is
+  regenerated on every start). The bundled hooks and helper scripts all
+  handle this automatically; this only comes up if you're scripting the
+  socket protocol directly. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
