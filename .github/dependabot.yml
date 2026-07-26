@@ -4,6 +4,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # numpy >=2.4 drops Python 3.10, and >=2.5 drops 3.11 too - both still
+      # supported here (see README/CONTRIBUTING). Bumps within <2.4 are still
+      # proposed normally.
+      - dependency-name: "numpy"
+        versions: [">=2.4.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
