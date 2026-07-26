@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Configuration / usage question
+    url: https://github.com/VvanWyk/voice-of-claude/discussions
+    about: "With 30+ TTS_* environment variables, Discussions is a better fit than an issue for 'how do I configure X' questions."

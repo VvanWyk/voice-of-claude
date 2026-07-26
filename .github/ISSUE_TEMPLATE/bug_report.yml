@@ -1,0 +1,60 @@
+name: Bug report
+description: Something isn't working right
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! This project is Windows-only, so the details
+        below matter a lot for reproducing issues.
+
+  - type: input
+    id: engine
+    attributes:
+      label: TTS engine
+      description: "TTS_ENGINE value (piper or kokoro)"
+      placeholder: piper
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: TTS_DEVICE and GPU
+      description: "TTS_DEVICE value, and if GPU: which onnxruntime package is installed (onnxruntime / onnxruntime-gpu / onnxruntime-directml)"
+      placeholder: "auto, CPU-only (plain onnxruntime)"
+    validations:
+      required: true
+
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      placeholder: "3.11.9"
+    validations:
+      required: true
+
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version/build
+      placeholder: "Windows 11 23H2, build 22631"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: |
+        Paste from `.state/tts_server.log` and/or `.state/bell.log` (in the
+        repo root) around the time of the issue.
+      render: shell
