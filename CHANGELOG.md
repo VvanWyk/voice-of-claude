@@ -7,36 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-- The README's hooks snippet used a hook format Claude Code doesn't accept
-  (missing the nested `"hooks": [...]` array) — copy-pasting it did nothing.
-- `hooks-settings.json` never wired `bell.py`, so the documented "Attention
-  chime" feature was silently dead; `Notification` and
-  `PreToolUse:AskUserQuestion` now run both `bell.py` (chime) and `speak.py`
-  (spoken prompt/question).
-- `setup.ps1`'s printed hook snippet omitted the `launch_server.py` self-heal
-  step on `Stop` that the README documented. It now generates the snippet
-  directly from `hooks-settings.json` instead of keeping a second, divergent
-  copy, so the two can't drift apart again.
+Nothing yet.
 
-### Added
-- Open-source project scaffolding: MIT license, `THIRD-PARTY-NOTICES.md`,
-  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates,
-  Dependabot, CI (lint + test).
-- Real unit tests for `normalizer`, `text_filter`, `transcript`, and
-  `engines.chunk_sentences`.
-- SHA256 verification for the Kokoro model downloads in `setup.ps1`.
-- `config.__version__`.
+## [0.1.0] - 2026-07-26
 
-### Changed
-- `sounds/chime.wav` replaced with a version generated from scratch by
-  `tools/make_chime.py`, giving it clear, reproducible provenance.
-- Rewrote 7 early commits' author identity from a stale employer email to
-  the maintainer's personal email (`.mailmap`).
-
-## [0.1.0] - 2026-06-26 to 2026-07-26
-
-Initial public feature set.
+First tagged release. Combines the initial feature set (built 2026-06-26
+through 2026-07-25) with the open-source scaffolding and a couple of
+install-breaking bug fixes found while preparing this release.
 
 ### Added
 - Local, offline TTS pipeline for Claude Code: `Stop`/`Notification`/
@@ -69,6 +46,31 @@ Initial public feature set.
 - Self-healing processes: the `Stop` hook restarts the daemon, overlay, or
   tray if any of them crashed.
 - `setup.ps1` / `restart-daemon.ps1` for install and engine/voice switching.
+- Open-source project scaffolding: MIT license, `THIRD-PARTY-NOTICES.md`,
+  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates,
+  Dependabot, CI (lint + test).
+- Real unit tests for `normalizer`, `text_filter`, `transcript`, and
+  `engines.chunk_sentences`.
+- SHA256 verification for the Kokoro model downloads in `setup.ps1`.
+- `config.__version__`.
+
+### Fixed
+- The README's hooks snippet used a hook format Claude Code doesn't accept
+  (missing the nested `"hooks": [...]` array) — copy-pasting it did nothing.
+- `hooks-settings.json` never wired `bell.py`, so the documented "Attention
+  chime" feature was silently dead; `Notification` and
+  `PreToolUse:AskUserQuestion` now run both `bell.py` (chime) and `speak.py`
+  (spoken prompt/question).
+- `setup.ps1`'s printed hook snippet omitted the `launch_server.py` self-heal
+  step on `Stop` that the README documented. It now generates the snippet
+  directly from `hooks-settings.json` instead of keeping a second, divergent
+  copy, so the two can't drift apart again.
+
+### Changed
+- `sounds/chime.wav` replaced with a version generated from scratch by
+  `tools/make_chime.py`, giving it clear, reproducible provenance.
+- Rewrote 7 early commits' author identity from a stale employer email to
+  the maintainer's personal email (`.mailmap`).
 
 [Unreleased]: https://github.com/VvanWyk/voice-of-claude/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/VvanWyk/voice-of-claude/releases/tag/v0.1.0
