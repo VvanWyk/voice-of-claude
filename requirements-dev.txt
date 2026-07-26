@@ -4,4 +4,4 @@
 # fast and platform-agnostic for the unit-tested modules.
 pytest>=8
 ruff>=0.16.0
-numpy>=1.24,<2.3  # engines.chunk_sentences() only - not the full TTS stack
+numpy>=2.5.1,<2.6  # engines.chunk_sentences() only - not the full TTS stack
